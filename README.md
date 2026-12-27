@@ -104,8 +104,17 @@ skill definition Claude reads.
 5. Store the key in your secret manager and **delete the downloaded copy** (recommended), or keep
    it as a file with `chmod 600` outside any repository.
 
-If your organization enforces `iam.disableServiceAccountKeyCreation`, step 4 is blocked; you then
-need Application Default Credentials instead, which this tool does not set up.
+If your organization enforces `iam.disableServiceAccountKeyCreation` (Google's "secure by default"
+for new organizations), step 4 is blocked. Use an API key instead:
+
+**API key (express mode).** Vertex AI accepts API keys bound to a service account. Set
+`GEMINI_RUN_AUTH=api-key` and point the key command (or key file) at the API key instead of a JSON
+key; `GOOGLE_CLOUD_PROJECT`/`LOCATION` are then not needed. To create one: APIs & Services >
+Credentials > Create credentials > API key, restrict it to the **Agent Platform API** (formerly
+Vertex AI API) and bind it to the service account. If the org enforces
+`iam.managed.disableServiceAccountApiKeyCreation`, set a project-level override of that policy with
+the parameter `allowedServices = aiplatform.googleapis.com` (it stays enforced for anything else).
+Changing the policy needs the Organization Policy Administrator role at organization level.
 
 **Credits and billing:** usage is billed to the project's billing account as Vertex AI usage.
 Promotional credits only cover the services their terms allow: Google's free-trial credit, for
@@ -128,8 +137,9 @@ GEMINI_RUN_MODEL_FLASH=                 # model id used by --model flash (the de
 
 | Key | Required | Meaning |
 |---|---|---|
-| `GOOGLE_CLOUD_PROJECT` | yes | Project with the Vertex AI API enabled. |
-| `GOOGLE_CLOUD_LOCATION` | yes | Vertex AI location. `global` works for current Gemini models; use a region if you need data residency. |
+| `GEMINI_RUN_AUTH` | no | `service-account` (default, JSON key) or `api-key` (see below). |
+| `GOOGLE_CLOUD_PROJECT` | service-account | Project with the Vertex AI API enabled. |
+| `GOOGLE_CLOUD_LOCATION` | service-account | Vertex AI location. `global` works for current Gemini models; use a region if you need data residency. |
 | `GEMINI_RUN_KEY_COMMAND` | one of | Command that writes the JSON key to `{out}`. Split like a shell command line (quotes allowed) but run **without** a shell; `{out}` is replaced by a file in a private temp folder, deleted after the run. Its stdout is discarded. |
 | `GEMINI_RUN_KEY_FILE` | one of | Path to an existing JSON key file. Refused if group or others can read it. Used in place, never deleted. |
 | `GEMINI_RUN_MODEL_PRO` | no | Model for `--model pro`. Fill it from `gemini-run models`. |

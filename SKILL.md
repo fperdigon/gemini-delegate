@@ -41,6 +41,8 @@ output gets the same independent check as any delegated work.
 
 ## What it does
 
+- Auth: `GEMINI_RUN_AUTH=service-account` (JSON key, default) or `api-key` (Vertex AI API key bound
+  to a service account, express mode: the CLI gets `GOOGLE_API_KEY` and no project/location).
 - Reads `~/.config/gemini-run/env` (mode 600, no secret values): `GOOGLE_CLOUD_PROJECT`,
   `GOOGLE_CLOUD_LOCATION`, one key source (`GEMINI_RUN_KEY_COMMAND`, a command writing the JSON key to
   `{out}`, or `GEMINI_RUN_KEY_FILE`), `GEMINI_RUN_MODEL_PRO`, `GEMINI_RUN_MODEL_FLASH`.

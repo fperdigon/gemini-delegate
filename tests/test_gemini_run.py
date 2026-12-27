@@ -19,7 +19,7 @@ key = os.environ.get('GOOGLE_APPLICATION_CREDENTIALS', '')
 settings = pathlib.Path(os.environ.get('GEMINI_CLI_HOME', '/nonexistent')) / '.gemini/settings.json'
 rec = {'argv': sys.argv[1:], 'cwd': os.getcwd(), 'env': sorted(os.environ),
        'key_exists': os.path.exists(key), 'key_mode': oct(os.stat(key).st_mode & 0o777) if os.path.exists(key) else None,
-       'key_path': key, 'settings': json.loads(settings.read_text()) if settings.exists() else None,
+       'key_path': key, 'api_key': os.environ.get('GOOGLE_API_KEY'), 'settings': json.loads(settings.read_text()) if settings.exists() else None,
        'vertex': os.environ.get('GOOGLE_GENAI_USE_VERTEXAI')}
 out.write_text(json.dumps(rec))
 if (base / 'sleep').exists(): time.sleep(float((base / 'sleep').read_text()))
@@ -151,6 +151,19 @@ class GeminiRun(unittest.TestCase):
         self.assertIn('must contain {out}', self.run_tool('run', '--workspace', str(self.ws), 'x', code=2))
         (self.cfg / 'env').write_text('GOOGLE_CLOUD_PROJECT=p\nGOOGLE_CLOUD_LOCATION=global\nGEMINI_RUN_KEY_COMMAND=c {out}\nGEMINI_RUN_KEY_FILE=/k\n')
         self.assertIn('only one of', self.run_tool('status', code=2))
+
+    def test_api_key_mode(self):
+        (self.cfg / 'env').write_text(
+            'GEMINI_RUN_AUTH=api-key\n'
+            '''GEMINI_RUN_KEY_COMMAND=%s read "item with spaces" {out}\n''' % (self.out.parent / 'keycmd'))
+        self.run_tool('run', '--workspace', str(self.ws), 'x')
+        env = self.record()['env']
+        self.assertEqual(self.record()['api_key'], '{"type": "service_account"}')
+        self.assertIn('GOOGLE_GENAI_USE_VERTEXAI', env)
+        for name in ('GOOGLE_APPLICATION_CREDENTIALS', 'GOOGLE_CLOUD_PROJECT', 'GOOGLE_CLOUD_LOCATION'):
+            self.assertNotIn(name, env)
+        (self.cfg / 'env').write_text('GEMINI_RUN_AUTH=bogus\n')
+        self.assertIn('must be service-account or api-key', self.run_tool('status', code=2))
 
     def test_status_ready(self):
         self.configure()
